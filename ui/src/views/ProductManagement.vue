@@ -66,6 +66,19 @@
 
         <!-- Action Buttons -->
         <div class="flex gap-2">
+          <!-- Add to Cart Button -->
+          <button
+            @click="addToCart(product)"
+            :disabled="product.stock === 0 || addingToCart"
+            class="inline-flex items-center px-3 py-2 bg-primary border border-transparent rounded-lg text-xs font-medium text-white hover:bg-primary/90 focus:outline-none focus:ring-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            :title="product.stock === 0 ? 'Out of stock' : 'Add to cart'"
+          >
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span v-if="product.stock === 0" class="ml-1">Out of Stock</span>
+          </button>
+
           <button
             @click="viewProduct(product)"
             class="inline-flex items-center px-3 py-2 border border-border rounded-lg text-xs font-medium text-foreground bg-white hover:bg-gray-50 focus:outline-none focus:ring-0"
@@ -154,6 +167,9 @@
       @close="closeDeleteDialog"
       @confirm="handleDeleteProduct"
     />
+
+    <!-- Cart Component -->
+    <Cart />
   </div>
 </template>
 
@@ -163,13 +179,16 @@ import { productAPI } from '../services/api'
 import ProductDialog from '../components/ProductDialog.vue'
 import ViewProductDialog from '../components/ViewProductDialog.vue'
 import DeleteConfirmDialog from '../components/DeleteConfirmDialog.vue'
+import Cart from '../components/Cart.vue'
+import { useCart } from '../stores/cart'
 
 export default {
   name: 'ProductManagement',
   components: {
     ProductDialog,
     ViewProductDialog,
-    DeleteConfirmDialog
+    DeleteConfirmDialog,
+    Cart
   },
   setup() {
     const products = ref([])
@@ -180,6 +199,10 @@ export default {
     const showViewDialog = ref(false)
     const showDeleteDialog = ref(false)
     const selectedProduct = ref(null)
+    const addingToCart = ref(false)
+
+    // Cart functionality
+    const { addToCart: addItemToCart } = useCart()
 
     const filteredProducts = computed(() => {
       if (!searchQuery.value) return products.value
@@ -303,6 +326,29 @@ export default {
       }
     }
 
+    const addToCart = async (product) => {
+      if (product.stock === 0) return
+      
+      addingToCart.value = true
+      try {
+        await addItemToCart(product.id, 1)
+        // Update the product stock in local state
+        const productIndex = products.value.findIndex(p => p.id === product.id)
+        if (productIndex !== -1) {
+          products.value[productIndex].stock -= 1
+        }
+      } catch (error) {
+        console.error('Error adding to cart:', error)
+        let errorMessage = 'Failed to add product to cart'
+        if (error.response?.data?.detail) {
+          errorMessage = error.response.data.detail
+        }
+        alert(errorMessage)
+      } finally {
+        addingToCart.value = false
+      }
+    }
+
     onMounted(() => {
       fetchProducts()
     })
@@ -317,6 +363,7 @@ export default {
       showViewDialog,
       showDeleteDialog,
       selectedProduct,
+      addingToCart,
       openAddDialog,
       closeAddDialog,
       viewProduct,
@@ -327,7 +374,8 @@ export default {
       handleDeleteProduct,
       closeEditDialog,
       closeViewDialog,
-      closeDeleteDialog
+      closeDeleteDialog,
+      addToCart
     }
   }
 }
