@@ -36,4 +36,34 @@ export const productAPI = {
   }
 }
 
+export const cartAPI = {
+  // Create a new cart
+  createCart() {
+    return api.post('/cart/')
+  },
+
+  // Get cart by ID
+  getCart(cartId) {
+    return api.get(`/cart/${cartId}`)
+  },
+
+  // Add item to cart
+  addToCart(cartId, productId, quantity = 1) {
+    return api.post(`/cart/${cartId}/items`, {
+      product_id: productId,
+      quantity
+    })
+  },
+
+  // Remove item from cart
+  removeFromCart(cartId, itemId) {
+    return api.delete(`/cart/${cartId}/items/${itemId}`)
+  },
+
+  // Get all carts (for testing)
+  getAllCarts() {
+    return api.get('/carts/')
+  }
+}
+
 export default api
